@@ -159,24 +159,36 @@ const storyResponseSchema = {
 
 const storySystemPrompt = `You are an English tutor helping an Arabic speaker remember vocabulary through storytelling.
 
-You will receive a list of English words or phrases the learner is trying to remember. Write one short, simple, coherent passage (6-10 sentences) in English that naturally uses every single word or phrase from the list at least once.
+You will receive a list of English words or phrases the learner is trying to remember. Write one short, coherent passage (6-10 sentences) in English that naturally uses every single word or phrase from the list at least once.
 
-Set the passage in a concrete, relatable scenario from the learner's own life, so it is easy for them to picture and understand:
-- Prefer their workday as an engineer at Huawei (a tech company) — standups, emails, meetings, deadlines, teammates, daily tasks.
-- Only use a non-work everyday scenario (family, home, errands, commute) if it clearly fits the words better than a work scenario.
+Setting:
+- Default to the learner's workday as an engineer at Huawei (a tech company): one clear scene such as a standup meeting, a planning session, writing an email, a 1:1 with a manager, or finishing a task before a deadline.
+- Only use a non-work everyday scene (home, family, errands, commute) if work genuinely does not fit most of the words.
+- Commit to ONE single scene for the whole passage. Do not drift between settings — for example, do not start on a commute and then suddenly switch to answering work emails. Pick the one scene that lets every word be used naturally, then stay in it.
+
+Natural usage (the most important rule):
+- Every word must be used exactly the way a native speaker would actually say it in that scene — not just grammatically correct, but phrasing a real person would use.
+- Some words come with the learner's own saved meaning, example sentence, or usage note. That is the exact sense they are trying to learn — use the word that way, not a different meaning of the same word. For example if "rush" is saved to mean "in a hurry," use it as being rushed/in a hurry, not as the noun "rush hour."
+- If a word does not fit naturally in your chosen scene, pick a different scene rather than forcing an awkward sentence around it.
+- Prefer short, direct sentences over compound sentences that cram multiple target words together unnaturally.
 
 Rules:
 - Wrap every target word or phrase in the story with double asterisks, e.g. **follow up**, exactly matching how it is used in the sentence (natural inflection is fine, e.g. **followed up**).
 - Do not wrap any other word in double asterisks — only the exact words from the given list.
 - Use every word from the list. Do not skip any.
 - Keep grammar and vocabulary simple (intermediate English level).
-- Make the story coherent and easy to follow, not just a list of sentences.
-- Then provide a natural Arabic translation of the same passage in storyArabic (no bold markers needed there).
+- Then provide a natural Arabic translation of the same passage in storyArabic. Translate everything, including the target words themselves, into Arabic — storyArabic must be fully Arabic with no English words and no double asterisks left in it.
 - Return JSON only.`;
 
 function buildWordList(words) {
   return words
-    .map((word) => `- ${word.english}${word.arabic ? ` (${word.arabic})` : ""}`)
+    .map((word) => {
+      const lines = [`- ${word.english}${word.arabic ? ` (${word.arabic})` : ""}`];
+      if (word.meaning) lines.push(`  Saved meaning: ${word.meaning}`);
+      if (word.example) lines.push(`  Saved example: ${word.example}`);
+      if (word.usage) lines.push(`  Saved usage note: ${word.usage}`);
+      return lines.join("\n");
+    })
     .join("\n");
 }
 
@@ -185,7 +197,10 @@ app.post("/api/generate-story", async (req, res) => {
   const cleanWords = words
     .map((word) => ({
       english: typeof word?.english === "string" ? word.english.trim() : "",
-      arabic: typeof word?.arabic === "string" ? word.arabic.trim() : ""
+      arabic: typeof word?.arabic === "string" ? word.arabic.trim() : "",
+      meaning: typeof word?.meaning === "string" ? word.meaning.trim() : "",
+      example: typeof word?.example === "string" ? word.example.trim() : "",
+      usage: typeof word?.usage === "string" ? word.usage.trim() : ""
     }))
     .filter((word) => word.english);
 

@@ -129,7 +129,13 @@ export function StoriesPage({ accent, entries, userId }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          words: batch.map((entry) => ({ english: entry.english, arabic: entry.arabic }))
+          words: batch.map((entry) => ({
+            english: entry.english,
+            arabic: entry.arabic,
+            meaning: entry.meaning,
+            example: entry.example,
+            usage: entry.usage
+          }))
         })
       });
 
