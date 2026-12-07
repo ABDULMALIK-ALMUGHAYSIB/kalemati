@@ -8,8 +8,8 @@ export const ACCENTS = [
   { value: "en-GB", label: "UK" }
 ];
 export const LOGOS = {
-  dark: "/kalemati-logo-dark.png?v=2",
-  light: "/kalemati-logo-light.png?v=2"
+  dark: "/kalemati-logo-dark.png?v=3",
+  light: "/kalemati-logo-light.png?v=3"
 };
 export const emptyForm = {
   english: "",

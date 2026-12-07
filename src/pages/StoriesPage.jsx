@@ -248,7 +248,7 @@ function StoryDetail({ accent, batchIndex, story, onMarkRead, onBack }) {
 
   return (
     <section className="page-stack">
-      <button type="button" className="secondary-button story-back-button" onClick={onBack}>
+      <button type="button" className="story-back-button" onClick={onBack}>
         <ArrowLeft size={18} />
         Back to stories
       </button>

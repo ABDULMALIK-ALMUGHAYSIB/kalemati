@@ -1,25 +1,27 @@
 :root {
   color-scheme: light;
-  --bg: #f2f8fc;
-  --surface: #ffffff;
-  --surface-muted: #e0f2fe;
-  --surface-soft: #e6f4fd;
-  --text: #0f2233;
-  --text-muted: #47677f;
-  --text-soft: #5c7a90;
-  --border: rgba(15, 42, 66, 0.12);
-  --shadow: 0 10px 28px rgba(8, 47, 73, 0.1);
-  --primary: #0284c7;
-  --primary-text: #ffffff;
-  --secondary: #e0f2fe;
-  --secondary-text: #0c4a6e;
-  --dark-panel: #0c2233;
+  --bg: #f8f1e3;
+  --surface: #fffaf0;
+  --surface-muted: #f3e6cf;
+  --surface-soft: #efe0c3;
+  --text: #2b2010;
+  --text-muted: #8a764f;
+  --text-soft: #6e5c3c;
+  --border: rgba(43, 32, 16, 0.1);
+  --shadow: 0 10px 28px rgba(43, 32, 16, 0.12);
+  --primary: #c97a1e;
+  --primary-text: #fff8ee;
+  --secondary: #f3e6cf;
+  --secondary-text: #7a4a12;
+  --accent-2: #3f7d74;
+  --accent-2-text: #fff8ee;
+  --dark-panel: #2b2010;
   --danger-bg: #f5e5e2;
   --danger-text: #963c32;
-  --focus: rgba(2, 132, 199, 0.18);
-  --topbar-bg: rgba(242, 248, 252, 0.94);
+  --focus: rgba(201, 122, 30, 0.18);
+  --topbar-bg: rgba(248, 241, 227, 0.94);
   font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Mulish, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -29,24 +31,26 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #071019;
-  --surface: #0f1f2e;
-  --surface-muted: #123047;
-  --surface-soft: #163a56;
-  --text: #eaf6ff;
-  --text-muted: #8fc4e3;
-  --text-soft: #9fb8ca;
-  --border: rgba(148, 210, 240, 0.18);
-  --shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
-  --primary: #38bdf8;
-  --primary-text: #ffffff;
-  --secondary: #163a56;
-  --secondary-text: #d6f0ff;
-  --dark-panel: #eaf6ff;
+  --bg: #171a20;
+  --surface: #222730;
+  --surface-muted: #2a2e36;
+  --surface-soft: #30353d;
+  --text: #f3ecd9;
+  --text-muted: #a89a7c;
+  --text-soft: #c3b592;
+  --border: rgba(243, 236, 217, 0.08);
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  --primary: #f2a33a;
+  --primary-text: #241a08;
+  --secondary: #2a2e36;
+  --secondary-text: #f3ecd9;
+  --accent-2: #6fa39b;
+  --accent-2-text: #0e1b19;
+  --dark-panel: #f3ecd9;
   --danger-bg: #422622;
   --danger-text: #ffb4a8;
-  --focus: rgba(56, 189, 248, 0.26);
-  --topbar-bg: rgba(7, 16, 25, 0.94);
+  --focus: rgba(242, 163, 58, 0.26);
+  --topbar-bg: rgba(23, 26, 32, 0.94);
 }
 
 * {
@@ -56,7 +60,7 @@
 html {
   min-height: 100%;
   background: var(--bg);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -65,7 +69,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 button,
@@ -88,7 +92,7 @@ select {
   width: min(100%, 860px);
   min-height: 100vh;
   margin: 0 auto;
-  padding: 12px 14px calc(96px + env(safe-area-inset-bottom));
+  padding: 12px 14px calc(92px + env(safe-area-inset-bottom));
 }
 
 .topbar {
@@ -131,7 +135,7 @@ select {
 }
 
 .brand-name {
-  color: var(--text-muted);
+  color: var(--accent-2);
   font-size: clamp(0.85rem, 3.4vw, 1rem);
   font-weight: 900;
   letter-spacing: 0.02em;
@@ -150,7 +154,7 @@ select {
 .brand-refresh-button:focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 5px;
-  border-radius: 8px;
+  border-radius: 18px;
 }
 
 .brand-name span {
@@ -159,6 +163,8 @@ select {
 
 .topbar h1 {
   color: var(--text);
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
   font-size: clamp(1.4rem, 7vw, 1.9rem);
   line-height: 1.1;
   letter-spacing: 0;
@@ -186,7 +192,7 @@ main {
 .empty-state,
 .modal-card {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -202,31 +208,33 @@ main {
 .stat-card span,
 .today-panel > div > span,
 .field span {
-  color: #715f55;
+  color: #8a764f;
   color: var(--text-muted);
   font-size: 0.82rem;
   font-weight: 800;
 }
 
 .stat-card strong {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
   font-size: 2.1rem;
   line-height: 1;
 }
 
 .stat-card.ink {
-  border-left: 4px solid #111827;
+  border-left: 4px solid #6b5636;
 }
 
 .stat-card.blue {
-  border-left: 4px solid #0284c7;
+  border-left: 4px solid #c97a1e;
 }
 
 .stat-card.amber {
-  border-left: 4px solid #06b6d4;
+  border-left: 4px solid #3f7d74;
 }
 
 .stat-card.green {
-  border-left: 4px solid #38bdf8;
+  border-left: 4px solid #e0a23d;
 }
 
 .today-panel {
@@ -239,13 +247,15 @@ main {
 .today-panel strong {
   display: block;
   margin-top: 2px;
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
   font-size: 2rem;
 }
 
 .home-add-icon {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 18px;
   display: grid;
   place-items: center;
   background: rgba(255, 255, 255, 0.18);
@@ -258,7 +268,7 @@ main {
 .card-actions button {
   min-height: 48px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -268,7 +278,7 @@ main {
 
 .today-panel button,
 .primary-button {
-  background: #0284c7;
+  background: #c97a1e;
   background: var(--primary);
   color: #ffffff;
   color: var(--primary-text);
@@ -295,9 +305,9 @@ main {
 
 .secondary-button,
 .card-actions button {
-  background: #e0f2fe;
+  background: #f3e6cf;
   background: var(--secondary);
-  color: #0c4a6e;
+  color: #7a4a12;
   color: var(--secondary-text);
 }
 
@@ -321,7 +331,7 @@ main {
   padding: 20px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--border));
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface);
   box-shadow: 0 18px 40px rgba(42, 23, 92, 0.14);
 }
@@ -351,7 +361,7 @@ main {
   height: 58px;
   flex: 0 0 auto;
   border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border));
-  border-radius: 8px;
+  border-radius: 18px;
   display: grid;
   place-items: center;
   background: var(--surface-muted);
@@ -372,6 +382,8 @@ main {
 
 .auth-card h1 {
   color: var(--text);
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
   font-size: clamp(1.62rem, 7vw, 2.35rem);
   line-height: 1.05;
 }
@@ -426,7 +438,7 @@ main {
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface);
 }
 
@@ -438,7 +450,7 @@ main {
   margin: 0;
   padding: 11px 12px;
   border: 1px solid rgba(199, 68, 54, 0.28);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--danger-bg);
   color: var(--danger-text);
   font-weight: 800;
@@ -449,7 +461,7 @@ main {
   margin: 0;
   padding: 11px 12px;
   border: 1px solid rgba(124, 77, 255, 0.28);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface-muted);
   color: var(--text);
   font-weight: 800;
@@ -466,7 +478,7 @@ textarea {
   font-size: 16px;
   width: 100%;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface);
   color: var(--text);
   outline: none;
@@ -487,7 +499,7 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: #0284c7;
+  border-color: #c97a1e;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--focus);
 }
@@ -502,14 +514,14 @@ textarea:focus {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface-muted);
 }
 
 .segmented button {
   min-height: 44px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 14px;
   background: transparent;
   color: var(--text-soft);
   font-weight: 850;
@@ -535,7 +547,7 @@ textarea:focus {
   gap: 10px;
   padding: 0 13px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface);
 }
 
@@ -596,6 +608,8 @@ textarea:focus {
 .empty-state h2,
 .modal-card h2 {
   margin: 0;
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
   line-height: 1.14;
   letter-spacing: 0;
 }
@@ -608,7 +622,7 @@ textarea:focus {
   max-width: 100%;
   padding: 8px 11px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface-muted);
 }
 
@@ -639,7 +653,7 @@ textarea:focus {
 .word-detail {
   padding: 11px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: color-mix(in srgb, var(--surface-muted) 58%, transparent);
 }
 
@@ -705,18 +719,18 @@ textarea:focus {
 }
 
 .status-pill.new {
-  background: #e0f2fe;
-  color: #075985;
+  background: #f3e6cf;
+  color: #8a5a1a;
 }
 
 .status-pill.learning {
-  background: #bae6fd;
-  color: #0369a1;
+  background: #e6c17f;
+  color: #6b430f;
 }
 
 .status-pill.mastered {
-  background: #7dd3fc;
-  color: #0c4a6e;
+  background: #c97a1e;
+  color: #fff8ee;
 }
 
 .card-meta {
@@ -761,7 +775,7 @@ textarea:focus {
   gap: 12px;
   padding: 0 16px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow);
   color: var(--text);
@@ -810,10 +824,24 @@ textarea:focus {
 
 .story-back-button {
   width: fit-content;
+  margin-top: 6px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 850;
 }
 
 .story-batch-title {
   margin: 0;
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
 }
 
 .story-card {
@@ -857,7 +885,7 @@ textarea:focus {
   max-width: 78vw;
   margin-bottom: 8px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--dark-panel);
   color: var(--bg);
   box-shadow: var(--shadow);
@@ -899,7 +927,7 @@ textarea:focus {
   gap: 8px;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -909,7 +937,7 @@ textarea:focus {
 .lesson-section,
 .lesson-summary {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -926,6 +954,30 @@ textarea:focus {
   padding: 16px;
   color: var(--text);
   text-align: left;
+}
+
+.lesson-card.completed {
+  border-color: color-mix(in srgb, #22c55e 45%, var(--border));
+  background: color-mix(in srgb, #22c55e 10%, var(--surface));
+}
+
+.lesson-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lesson-complete-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #22c55e 18%, transparent);
+  color: #16a34a;
+  font-size: 0.74rem;
+  font-weight: 900;
 }
 
 .lesson-hero {
@@ -954,6 +1006,8 @@ textarea:focus {
 
 .lesson-card h2,
 .lesson-hero h2 {
+  font-family: "Sora", sans-serif;
+  font-weight: 600;
   font-size: clamp(1.45rem, 8vw, 2.2rem);
   line-height: 1.08;
 }
@@ -983,7 +1037,7 @@ textarea:focus {
 .lesson-back-button {
   min-height: 44px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1019,7 +1073,7 @@ textarea:focus {
 .lesson-examples span,
 .lesson-summary p {
   padding: 10px 11px;
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface-muted);
   color: var(--text);
   font-weight: 800;
@@ -1047,7 +1101,7 @@ textarea:focus {
 
 .lesson-pair p {
   padding: 10px 11px;
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface-muted);
   color: var(--text);
   font-weight: 800;
@@ -1083,7 +1137,7 @@ textarea:focus {
   min-width: 46px;
   height: 46px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 18px;
   display: inline-grid;
   place-items: center;
   background: var(--dark-panel);
@@ -1114,7 +1168,7 @@ textarea:focus {
   min-width: 0;
   min-height: 46px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1136,7 +1190,7 @@ textarea:focus {
   min-width: 0;
   min-height: 46px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1172,7 +1226,7 @@ textarea:focus {
 .pronunciation-speed-buttons button {
   min-height: 44px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 18px;
   padding: 0 10px;
   background: var(--surface);
   color: var(--text);
@@ -1182,42 +1236,43 @@ textarea:focus {
 
 .bottom-nav {
   position: fixed;
-  right: 12px;
+  right: 16px;
   bottom: 0;
-  left: 12px;
+  left: 16px;
   z-index: 8;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px;
-  width: min(calc(100% - 24px), 860px);
+  gap: 3px;
+  width: min(calc(100% - 32px), 640px);
   margin: 0 auto;
-  padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+  padding: 5px 5px max(5px, env(safe-area-inset-bottom));
   border: 1px solid var(--border);
   border-bottom: none;
-  border-radius: 8px 8px 0 0;
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  border-radius: 22px 22px 0 0;
+  background: color-mix(in srgb, var(--surface-soft) 96%, transparent);
   backdrop-filter: blur(16px);
   box-shadow: var(--shadow);
 }
 
 .bottom-nav button {
   min-width: 0;
-  min-height: 58px;
+  min-height: 52px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   display: grid;
   place-items: center;
   align-content: center;
   gap: 3px;
   background: transparent;
   color: var(--text-soft);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   font-weight: 850;
 }
 
 .bottom-nav button.active {
-  background: var(--surface-soft);
+  background: var(--surface);
   color: var(--primary);
+  box-shadow: 0 4px 10px -4px rgba(43, 32, 16, 0.35);
 }
 
 .modal-backdrop {
@@ -1249,7 +1304,7 @@ textarea:focus {
   height: 44px;
   flex: 0 0 auto;
   border: 0;
-  border-radius: 8px;
+  border-radius: 18px;
   display: inline-grid;
   place-items: center;
   background: var(--surface-muted);
@@ -1265,7 +1320,7 @@ textarea:focus {
 .modal-action-row button {
   min-height: 48px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1290,7 +1345,7 @@ textarea:focus {
 
 .confirm-arabic {
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 18px;
   background: var(--surface-muted);
   color: var(--text) !important;
   font-family: "Segoe UI", Tahoma, Arial, sans-serif;
@@ -1307,7 +1362,7 @@ textarea:focus {
 .confirm-actions button {
   min-height: 48px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

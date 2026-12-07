@@ -239,7 +239,7 @@ export function App() {
       />
     ),
     review: <StoriesPage accent={accent} entries={entries} userId={session?.user?.id} />,
-    lessons: <LessonsPage />
+    lessons: <LessonsPage userId={session?.user?.id} />
   };
 
   if (authLoading) {
