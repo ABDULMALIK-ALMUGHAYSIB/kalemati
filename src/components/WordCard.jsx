@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Edit3 } from "lucide-react";
 import { formatDate } from "../utils/helpers";
+import { daysUntilReview, hasBeenReviewed, reviewStrength } from "../utils/srs";
 import { SpeakerButton } from "./SpeakerButton";
 
 function ExpandableDetail({ label, text }) {
@@ -22,7 +23,20 @@ function ExpandableDetail({ label, text }) {
   );
 }
 
+function reviewLabel(entry) {
+  if (!hasBeenReviewed(entry)) return "Not practised yet";
+
+  const days = daysUntilReview(entry);
+  if (days <= 0) return "Due now";
+  if (days === 1) return "Due tomorrow";
+  if (days < 30) return `Due in ${days} days`;
+  return `Due in ${Math.round(days / 30)} months`;
+}
+
 export function WordCard({ accent, entry, onEdit }) {
+  const strength = reviewStrength(entry);
+  const statusClass = (entry.status || "New").toLowerCase();
+
   return (
     <article className="word-card">
       <div className="word-card-header">
@@ -46,7 +60,15 @@ export function WordCard({ accent, entry, onEdit }) {
         {entry.usage ? <ExpandableDetail label="Use" text={entry.usage} /> : null}
       </div>
 
+      <div className="word-strength" title={reviewLabel(entry)}>
+        <div className="word-strength-bar">
+          <span style={{ width: `${Math.max(strength * 100, strength ? 8 : 0)}%` }} />
+        </div>
+        <small>{reviewLabel(entry)}</small>
+      </div>
+
       <div className="card-meta">
+        <span className={`status-pill ${statusClass}`}>{entry.status}</span>
         <span>{entry.category}</span>
         <span>{formatDate(entry.dateAdded)}</span>
       </div>

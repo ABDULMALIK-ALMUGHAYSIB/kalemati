@@ -36,7 +36,7 @@ export function LessonsPage({ userId }) {
       if (isComplete) {
         next.delete(lessonId);
         setCompletedIds(next);
-        await markLessonIncomplete(lessonId);
+        await markLessonIncomplete(lessonId, userId);
       } else {
         next.add(lessonId);
         setCompletedIds(next);

@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { guard } from "./_auth.js";
 
 const responseSchema = {
   type: "object",
@@ -28,9 +29,12 @@ Natural usage (the most important rule):
 Rules:
 - Wrap every target word or phrase in the story with double asterisks, e.g. **follow up**, exactly matching how it is used in the sentence (natural inflection is fine, e.g. **followed up**).
 - Do not wrap any other word in double asterisks — only the exact words from the given list.
-- Use every word from the list. Do not skip any.
-- Keep grammar and vocabulary simple (intermediate English level).
+- Use every word from the list. Do not skip any. Before you answer, check the list once more and confirm each entry appears.
+- Spread the target words out. Do not put more than two of them in the same sentence; a sentence stuffed with four target words teaches nothing.
+- Keep grammar and vocabulary simple (intermediate English level). Every word that is NOT a target word should be one a beginner already knows, so the target words are the only new thing on the page.
+- Give the passage a real ending — something resolves, is decided, or is sent. A list of events with no close is harder to remember.
 - Then provide a natural Arabic translation of the same passage in storyArabic. Translate everything, including the target words themselves, into Arabic — storyArabic must be fully Arabic with no English words and no double asterisks left in it.
+- Write the Arabic as a fluent translator would, matching sentence for sentence, not word for word. Use Modern Standard Arabic that a Saudi reader finds natural.
 - Return JSON only.`;
 
 function getOpenAIClient() {
@@ -60,6 +64,9 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
+
+  const user = await guard(req, res);
+  if (!user) return undefined;
 
   const words = Array.isArray(req.body?.words) ? req.body.words : [];
   const cleanWords = words

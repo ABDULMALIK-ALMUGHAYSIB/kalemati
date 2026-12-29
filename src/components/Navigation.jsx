@@ -1,8 +1,10 @@
-import { BookOpen, ClipboardList, Home, Library } from "lucide-react";
+import { BookOpen, ClipboardList, Home, Library, Sunrise, Zap } from "lucide-react";
 
 export function Navigation({ activePage, onNavigate }) {
   const items = [
     { id: "dashboard", label: "Home", icon: Home },
+    { id: "daily", label: "Daily", icon: Sunrise },
+    { id: "practice", label: "Practice", icon: Zap },
     { id: "list", label: "Words", icon: Library },
     { id: "review", label: "Stories", icon: BookOpen },
     { id: "lessons", label: "Lessons", icon: ClipboardList }
@@ -17,7 +19,7 @@ export function Navigation({ activePage, onNavigate }) {
           className={activePage === id ? "active" : ""}
           onClick={() => onNavigate(id)}
         >
-          <Icon size={20} />
+          <Icon size={19} />
           <span>{label}</span>
         </button>
       ))}

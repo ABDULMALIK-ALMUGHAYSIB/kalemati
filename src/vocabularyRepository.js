@@ -60,6 +60,9 @@ function normalizeEnglish(value) {
   return value.trim().toLowerCase();
 }
 
+// Defensive only: a unique index on (user_id, lower(english)) now stops
+// duplicates at the database. This keeps the list clean for any row that
+// predates it, without deleting anything.
 function dedupeNewestByEnglish(entries) {
   const seen = new Set();
 
@@ -79,47 +82,6 @@ export async function fetchWords() {
 
   if (error) throw error;
   return dedupeNewestByEnglish((data || []).map(fromRow));
-}
-
-export async function cleanupDuplicateWords() {
-  const { data, error } = await supabase
-    .from(TABLE_NAME)
-    .select("*")
-    .order("date_added", { ascending: false });
-
-  if (error) throw error;
-
-  const entries = (data || []).map(fromRow);
-  const seen = new Set();
-  const duplicateIds = [];
-  const uniqueEntries = [];
-
-  for (const entry of sortNewestFirst(entries)) {
-    const key = normalizeEnglish(entry.english);
-
-    if (!key) continue;
-
-    if (seen.has(key)) {
-      duplicateIds.push(entry.id);
-    } else {
-      seen.add(key);
-      uniqueEntries.push(entry);
-    }
-  }
-
-  if (duplicateIds.length) {
-    const { error: deleteError } = await supabase
-      .from(TABLE_NAME)
-      .delete()
-      .in("id", duplicateIds);
-
-    if (deleteError) throw deleteError;
-  }
-
-  return {
-    entries: uniqueEntries,
-    removed: duplicateIds.length
-  };
 }
 
 export async function createWord(entry, userId) {

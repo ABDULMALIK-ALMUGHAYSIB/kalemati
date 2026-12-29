@@ -15,7 +15,17 @@ export async function markLessonComplete(lessonId, userId) {
   if (error) throw error;
 }
 
-export async function markLessonIncomplete(lessonId) {
-  const { error } = await supabase.from(TABLE_NAME).delete().eq("lesson_id", lessonId);
+// Scoped to the user explicitly. RLS already blocks other rows, but a delete
+// filtered only by lesson_id reads as "every user's progress for this lesson"
+// and must not depend on a single layer of protection.
+export async function markLessonIncomplete(lessonId, userId) {
+  if (!userId) throw new Error("Please sign in again.");
+
+  const { error } = await supabase
+    .from(TABLE_NAME)
+    .delete()
+    .eq("user_id", userId)
+    .eq("lesson_id", lessonId);
+
   if (error) throw error;
 }

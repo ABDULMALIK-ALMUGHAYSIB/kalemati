@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Eraser, LoaderCircle, Save, Sparkles } from "lucide-react";
+import { callApi } from "../api";
 import { CATEGORIES, STATUSES, emptyForm } from "../constants";
 import { Field, TextArea, TextInput } from "../components/FormFields";
 import { SegmentedControl } from "../components/SegmentedControl";
@@ -45,24 +46,10 @@ export function AddWordPage({ accent, onSave }) {
     setAiError("");
 
     try {
-      const response = await fetch("/api/generate-word", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          word,
-          mode: translateMode === "Literal" ? "literal" : "infer"
-        })
+      const data = await callApi("/api/generate-word", {
+        word,
+        mode: translateMode === "Literal" ? "literal" : "infer"
       });
-
-      const data = await response.json().catch(() => ({
-        error: "AI endpoint is not returning JSON. Check the deployment API route."
-      }));
-
-      if (!response.ok) {
-        throw new Error(data.error || "AI generation failed. Please try again.");
-      }
 
       setForm((current) => ({
         ...current,

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ClipboardList, Search } from "lucide-react";
 import { CATEGORIES, STATUSES } from "../constants";
+import { isDue } from "../utils/srs";
 import { EmptyState } from "../components/EmptyState";
 import { WordCard } from "../components/WordCard";
 
@@ -17,7 +18,8 @@ export function VocabularyList({ accent, entries, onEdit }) {
         entry.english.toLowerCase().includes(query) ||
         entry.arabic.toLowerCase().includes(query);
       const matchesCategory = category === "All" || entry.category === category;
-      const matchesStatus = status === "All" || entry.status === status;
+      const matchesStatus =
+        status === "All" || (status === "Due now" ? isDue(entry) : entry.status === status);
       return matchesSearch && matchesCategory && matchesStatus;
     });
   }, [entries, search, category, status]);
@@ -42,6 +44,7 @@ export function VocabularyList({ accent, entries, onEdit }) {
         </select>
         <select value={status} onChange={(event) => setStatus(event.target.value)}>
           <option>All</option>
+          <option>Due now</option>
           {STATUSES.map((item) => (
             <option key={item}>{item}</option>
           ))}

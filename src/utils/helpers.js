@@ -1,7 +1,18 @@
-import { ACCENTS, ACCENT_KEY, STORY_CACHE_PREFIX, THEME_KEY } from "../constants";
+import { ACCENTS, ACCENT_KEY, THEME_KEY } from "../constants";
 
+// Local calendar day, not UTC. toISOString() would roll the day over at 03:00
+// local time in Riyadh and mis-count anything added late at night.
 export function todayKey(date = new Date()) {
-  return date.toISOString().slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function daysBetweenKeys(laterKey, earlierKey) {
+  const later = new Date(`${laterKey}T00:00:00`);
+  const earlier = new Date(`${earlierKey}T00:00:00`);
+  return Math.round((later - earlier) / (24 * 60 * 60 * 1000));
 }
 
 export function formatDate(value) {
@@ -42,36 +53,25 @@ export function containsArabic(value) {
   return /[؀-ۿ]/.test(value);
 }
 
+// Fisher-Yates. A `sort(() => Math.random() - 0.5)` comparator is not a fair
+// shuffle and visibly favours the original order, which matters when the
+// result is a set of quiz answers.
 export function shuffle(items) {
-  return [...items].sort(() => Math.random() - 0.5);
-}
-
-export function normalizeArabic(value) {
-  return value.trim().replace(/\s+/g, "").toLowerCase();
-}
-
-export function loadCachedStory(batchKey) {
-  try {
-    const raw = localStorage.getItem(STORY_CACHE_PREFIX + batchKey);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
   }
-}
-
-export function saveCachedStory(batchKey, story) {
-  try {
-    localStorage.setItem(STORY_CACHE_PREFIX + batchKey, JSON.stringify(story));
-  } catch {
-    // Ignore storage errors (e.g. private browsing, quota).
-  }
+  return result;
 }
 
 export function pageTitle(page) {
   return {
     dashboard: "Dashboard",
+    daily: "Today's Words",
     add: "Add Word",
     list: "Vocabulary",
+    practice: "Practice",
     review: "Stories",
     lessons: "Lessons"
   }[page];

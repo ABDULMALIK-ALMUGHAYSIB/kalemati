@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Library, LogOut, Plus } from "lucide-react";
 import {
-  cleanupDuplicateWords,
   createWord,
   deleteWord,
   fetchWords,
@@ -13,9 +12,12 @@ import {
   loadLegacyEntries,
   markLegacyEntriesMigrated
 } from "./legacyStorage";
+import { fetchReviewDays, logReview } from "./reviewLogRepository";
+import { reviewedToday as hasReviewedToday, streakFromDays } from "./utils/streak";
 import { isSupabaseConfigured, supabase } from "./supabaseClient";
 import { LOGOS } from "./constants";
-import { loadAccent, loadTheme, pageTitle, saveAccent, saveTheme } from "./utils/helpers";
+import { loadAccent, loadTheme, pageTitle, saveAccent, saveTheme, todayKey } from "./utils/helpers";
+import { scheduleNext } from "./utils/srs";
 import { AccentSelector } from "./components/AccentSelector";
 import { AppFrame } from "./components/AppFrame";
 import { BrandRefreshButton } from "./components/BrandRefreshButton";
@@ -26,8 +28,10 @@ import { Navigation } from "./components/Navigation";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { AddWordPage } from "./pages/AddWordPage";
 import { AuthPage } from "./pages/AuthPage";
+import { DailyPage } from "./pages/DailyPage";
 import { Dashboard } from "./pages/Dashboard";
 import { LessonsPage } from "./pages/LessonsPage";
+import { PracticePage } from "./pages/PracticePage";
 import { StoriesPage } from "./pages/StoriesPage";
 import { VocabularyList } from "./pages/VocabularyList";
 
@@ -41,7 +45,7 @@ export function App() {
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [entriesLoading, setEntriesLoading] = useState(false);
   const [syncError, setSyncError] = useState("");
-  const [syncNotice, setSyncNotice] = useState("");
+  const [reviewDays, setReviewDays] = useState([]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -76,7 +80,7 @@ export function App() {
         setEditingEntry(null);
         setActivePage("dashboard");
         setSyncError("");
-        setSyncNotice("");
+        setReviewDays([]);
       }
     });
 
@@ -95,7 +99,6 @@ export function App() {
     async function loadAndSyncEntries() {
       setEntriesLoading(true);
       setSyncError("");
-      setSyncNotice("");
 
       try {
         if (!hasMigratedLegacyEntries(userId)) {
@@ -106,12 +109,14 @@ export function App() {
           markLegacyEntriesMigrated(userId);
         }
 
-        const { entries: cleanedWords, removed } = await cleanupDuplicateWords();
+        const [words, days] = await Promise.all([
+          fetchWords(),
+          fetchReviewDays().catch(() => [])
+        ]);
+
         if (isMounted) {
-          setEntries(cleanedWords);
-          if (removed) {
-            setSyncNotice(`Removed ${removed} duplicated words.`);
-          }
+          setEntries(words);
+          setReviewDays(days);
         }
       } catch (error) {
         if (isMounted) {
@@ -153,7 +158,7 @@ export function App() {
     };
   }, [session?.user?.id]);
 
-  async function addEntry(data) {
+  async function saveEntry(data) {
     if (!session?.user?.id) {
       throw new Error("Please sign in before saving words.");
     }
@@ -164,7 +169,6 @@ export function App() {
 
     if (existingEntry) {
       await updateEntry(existingEntry.id, data);
-      setActivePage("list");
       return;
     }
 
@@ -176,7 +180,17 @@ export function App() {
 
     const savedEntry = await createWord(entry, session.user.id);
     setEntries((current) => [savedEntry, ...current]);
+  }
+
+  async function addEntry(data) {
+    await saveEntry(data);
     setActivePage("list");
+  }
+
+  // Saved from the Daily page, which stays put instead of jumping to the word
+  // list the way the Add Word form does.
+  async function saveSuggestedWord(data) {
+    await saveEntry(data);
   }
 
   async function updateEntry(id, patch) {
@@ -191,6 +205,7 @@ export function App() {
       setEntries((current) =>
         current.map((entry) => (entry.id === id ? savedEntry : entry))
       );
+      return savedEntry;
     } catch (error) {
       setEntries(previousEntries);
       setSyncError(error.message || "Could not update this word.");
@@ -212,6 +227,33 @@ export function App() {
     }
   }
 
+  // Moves a word along its review schedule and records the card in the log the
+  // streak and the "hardest words" story are both built from.
+  const gradeEntry = useCallback(
+    async (entry, grade, questionType) => {
+      const userId = session?.user?.id;
+      if (!userId) throw new Error("Please sign in again.");
+
+      const patch = scheduleNext(entry, grade);
+      const today = todayKey();
+
+      setReviewDays((current) => (current.includes(today) ? current : [today, ...current]));
+
+      await Promise.all([
+        updateEntry(entry.id, patch),
+        logReview({
+          userId,
+          wordId: entry.id,
+          grade,
+          questionType,
+          reviewedOn: today
+        })
+      ]);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [session?.user?.id, entries]
+  );
+
   async function saveEdit(data) {
     await updateEntry(editingEntry.id, data);
     setEditingEntry(null);
@@ -227,7 +269,17 @@ export function App() {
     dashboard: (
       <Dashboard
         entries={entries}
+        streak={streakFromDays(reviewDays)}
+        reviewedToday={hasReviewedToday(reviewDays)}
         onNavigate={setActivePage}
+      />
+    ),
+    daily: (
+      <DailyPage
+        accent={accent}
+        entries={entries}
+        userId={session?.user?.id}
+        onSaveWord={saveSuggestedWord}
       />
     ),
     add: <AddWordPage accent={accent} onSave={addEntry} />,
@@ -238,6 +290,7 @@ export function App() {
         onEdit={setEditingEntry}
       />
     ),
+    practice: <PracticePage accent={accent} entries={entries} onGrade={gradeEntry} />,
     review: <StoriesPage accent={accent} entries={entries} userId={session?.user?.id} />,
     lessons: <LessonsPage userId={session?.user?.id} />
   };
@@ -308,7 +361,6 @@ export function App() {
 
       <main>
         {syncError ? <p className="error-note sync-note" role="alert">{syncError}</p> : null}
-        {syncNotice ? <p className="success-note sync-note" role="status">{syncNotice}</p> : null}
         {entriesLoading ? <LoadingState text="Syncing your words..." /> : pages[activePage]}
       </main>
 

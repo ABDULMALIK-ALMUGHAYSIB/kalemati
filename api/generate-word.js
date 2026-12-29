@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { guard } from "./_auth.js";
 
 const categories = ["Work", "Daily", "Email", "Interview", "Grammar", "Other"];
 
@@ -41,7 +42,15 @@ Rules:
 - Make the example practical.
 - If the input is about English rules, sentence structure, or grammar words, choose Grammar.
 - If the word is useful for workplace or interviews, choose Work or Interview.
-- Return JSON only.`;
+- Return JSON only.
+
+Quality rules for every field:
+- simpleMeaning must explain the word WITHOUT using the word itself or any form of it. The app hides the word and shows this meaning as a quiz hint, so repeating the word there ruins the question.
+- exampleSentence must contain the English word or phrase itself, in one natural sentence of 6-14 words. The app blanks the word out of this sentence for practice, so a sentence that only hints at the word is useless.
+- Prefer an example set at work in a software or telecom team, since that is the learner's day — unless the word clearly belongs to home or daily life.
+- whenToUse should say the situation in one short line, not restate the meaning.
+- arabicTranslation must be Arabic text only, in Modern Standard Arabic a Saudi reader finds natural. No English, no transliteration, no parentheses.
+`;
 
 const inferSystemPrompt = `You are an English vocabulary assistant for an Arabic speaker building a personal vocabulary card.
 
@@ -68,7 +77,15 @@ Rules:
 - Make the example practical and, when the input was a description, reflect that situation naturally.
 - If the input is about English rules, sentence structure, or grammar words, choose Grammar.
 - If the word is useful for workplace or interviews, choose Work or Interview.
-- Return JSON only.`;
+- Return JSON only.
+
+Quality rules for every field:
+- simpleMeaning must explain the word WITHOUT using the word itself or any form of it. The app hides the word and shows this meaning as a quiz hint, so repeating the word there ruins the question.
+- exampleSentence must contain the English word or phrase itself, in one natural sentence of 6-14 words. The app blanks the word out of this sentence for practice, so a sentence that only hints at the word is useless.
+- Prefer an example set at work in a software or telecom team, since that is the learner's day — unless the word clearly belongs to home or daily life.
+- whenToUse should say the situation in one short line, not restate the meaning.
+- arabicTranslation must be Arabic text only, in Modern Standard Arabic a Saudi reader finds natural. No English, no transliteration, no parentheses.
+`;
 
 function getOpenAIClient() {
   if (!process.env.OPENAI_API_KEY) {
@@ -85,6 +102,9 @@ export default async function handler(req, res) {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed." });
   }
+
+  const user = await guard(req, res);
+  if (!user) return undefined;
 
   const word = typeof req.body?.word === "string" ? req.body.word.trim() : "";
   const inputLanguage = /[\u0600-\u06FF]/.test(word) ? "Arabic" : "English";
