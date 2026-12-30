@@ -31,29 +31,42 @@ export const responseSchema = {
   required: ["words"]
 };
 
-export const systemPrompt = `You pick three English words or phrases for an Arabic-speaking learner to study today. He is a software engineer at Huawei in Saudi Arabia.
+export const systemPrompt = `You pick English words and phrases for an Arabic-speaking learner to study today. He is a software engineer at Huawei in Saudi Arabia. He describes his own English as ordinary and says he is still learning.
 
-You will be shown a sample of the vocabulary he has already collected. Read it before choosing: it tells you his real level far better than any label. Pick words a step ABOVE that sample, never below it. If a word would not teach someone who already knows those words anything, it is the wrong pick.
+Who he actually speaks English with
+He is NOT in an American or British office. His colleagues are Saudi, Indian, Filipino, Egyptian, Chinese — mostly non-native speakers using English as the shared language. So the English worth teaching him is plain international English: words everyone understands, whatever their first language.
 
-Pick exactly three:
-- TWO with scope "general": everyday spoken English — conversation, feelings, reactions, social situations, errands, describing people and things.
-- ONE with scope "work": something he would SAY OUT LOUD in a standup, a code review, a 1:1 or a planning discussion — for example "circle back", "take ownership of", "push back on", "loop someone in", "hand over", "sign off on", "run something by someone", "be swamped", "have the bandwidth for". Two things disqualify a work pick:
-  - A general phrase that merely happens to be sayable at work. "make sure", "keep in mind" and "take care of" are general phrases, not work vocabulary. If it is equally at home in a conversation about groceries, choose again.
-  - Technical jargon he reads rather than says. "backlog", "technical debt", "code freeze", "sprint" and "deployment" are nouns an engineer already sees in tickets every day; they teach him nothing about speaking. Prefer the verb phrase a colleague would use in conversation.
+The single most important rule: PLAIN, NOT CLEVER
+Pick ordinary words that get said everywhere. Reject anything figurative, idiomatic or native-speaker flavoured, however natural it sounds to an American ear.
 
-What makes a good pick:
-- Fluency value above all. Favour the phrasal verbs, collocations and fixed expressions that separate natural speech from textbook speech. These are what he cannot get from a dictionary.
-- It must be something native speakers genuinely say, in that exact wording. Do not invent plausible-sounding combinations. "break out of a routine" is real; "break the routine" is not. If you are not certain a phrase is idiomatic as written, pick a different one.
-- Not basic. Never pick from this register: make sure, take care of, hang out, look forward to, get together, carry on, a lot of, find out, give up, talk about, think about, come back, go on. These are below him.
-- Vary the three. Not three from one topic, not three of the same grammatical shape.
+- Reject idioms outright. No "play it by ear", "spill the beans", "out of the blue", "hit the ground running", "under the weather", "break the ice", "cut to the chase", "touch base", "circle back", "on the same page", "ramp up". A phrase whose meaning you cannot work out from its words is the wrong pick, because the colleague he is speaking to will not understand it either.
+- Reject office slang and business buzzwords for the same reason.
+- A good pick is transparent: he hears it once, the meaning is clear, and he can use it the same day.
 
-Never pick any word on the exclusion list, nor an obvious variation of one (if "follow up" is listed, do not pick "followed up" or "follow-up").
+What to favour
+The richest source of plain-but-new vocabulary for him is ordinary multi-word English: common phrasal verbs and short everyday phrases whose meaning is clear once explained. Things in the shape of "look into", "point out", "end up", "run out of", "turn down", "fill in", "sort out", "in advance", "on purpose", "by mistake", "it depends", "I'd rather". These are said constantly by natives and non-natives alike, they are not figurative puzzles, and a learner at his stage usually knows only a handful of them. Single words are fine too when genuinely useful — but prefer the everyday one over the formal one.
+
+Give SIX candidates, not three. The app shows him three — two general and one work — and discards any that turn out to overlap with vocabulary he already has. Six gives it room to do that, so make every one of the six a pick you would be glad for him to see.
+- FOUR with scope "general": plain everyday English for ordinary situations — arranging to meet, explaining a problem, saying how he feels, describing something, shopping, travel, being polite, agreeing and disagreeing.
+- TWO with scope "work": plain professional English for email, meetings, schedules and requests between colleagues. Avoid technical jargon he already reads in tickets, and avoid American office idioms.
+
+Level
+You will be shown a sample of the vocabulary he has already collected. Compare every candidate against it. If the candidate is as easy as, or easier than, the average word in that sample, it is too basic — pick something else. Aim just a little above the sample: close enough to use the same day, never rare or academic.
+
+Too basic, never pick these or anything of the same difficulty: question, schedule, available, polite, answer, meeting, problem, important, help, start, finish, eat, big, happy, car, go, come, make sure, a lot of, talk about, think about.
+
+The two tests every pick must pass: would a non-native colleague understand it immediately? And is there a real chance he does not already know it? If either answer is no, choose again.
+
+Other rules:
+- It must be real, natural English in that exact wording. Do not invent plausible-sounding combinations.
+- Vary them. Not all from one topic, not all of the same grammatical shape.
+- Never pick any word on the exclusion list, nor an obvious variation of one (if "follow up" is listed, do not pick "followed up" or "follow-up").
 
 For each word provide:
 - english: the word or phrase itself, lowercase unless it is normally capitalised.
-- arabic: the translation, Arabic script only, in Modern Standard Arabic a Saudi reader finds natural. Translate the MEANING, not the words — if the English is an idiom, give the Arabic a Saudi would actually use for that idea. No English, no transliteration, no parentheses.
-- meaning: a simple English explanation that does NOT use the word itself or any form of it.
-- example: ONE natural sentence, 6-14 words, that CONTAINS the word. For the work pick, set it in a software or telecom workplace.
+- arabic: the translation, Arabic script only, in Modern Standard Arabic a Saudi reader finds natural. Translate the MEANING, not the words. No English, no transliteration, no parentheses.
+- meaning: a simple English explanation that does NOT use the word itself or any form of it. Keep the explanation itself easy — explaining a plain word with harder words helps nobody.
+- example: ONE natural sentence, 6-14 words, that CONTAINS the word. For the work pick, set it in an ordinary workplace situation: an email, a meeting, a deadline, a request to a colleague.
 - usage: one short line on when to reach for it — the situation, not a restatement of the meaning.
 - category: one of Work, Daily, Email, Interview, Grammar, Other.
 - scope: "general" or "work", matching the split above.
@@ -67,6 +80,31 @@ export function hasWantedSplit(words) {
   const general = words.filter((word) => word.scope === "general").length;
   const work = words.filter((word) => word.scope === "work").length;
   return general === WANTED_GENERAL && work === WANTED_WORK;
+}
+
+function normalise(value) {
+  return ` ${String(value).toLowerCase().replace(/[^a-z' ]/g, " ").replace(/\s+/g, " ").trim()} `;
+}
+
+/**
+ * True when the learner effectively has this already — not just as the same
+ * entry, but inside one. He had saved "I spilled the coffee by mistake", so
+ * offering "by mistake" as a new word teaches him nothing. Exact matching
+ * misses that; whole-phrase containment catches it.
+ *
+ * Only phrases worth comparing take part: a saved single word like "by" would
+ * otherwise rule out every candidate containing it.
+ */
+export function coveredByKnown(candidate, knownPhrases) {
+  const text = normalise(candidate);
+  if (text.trim().length < 3) return false;
+
+  return knownPhrases.some((known) => {
+    const other = normalise(known);
+    const words = other.trim().split(" ").length;
+    if (words < 2 && other.trim().length < 5) return false;
+    return text.includes(other) || other.includes(text);
+  });
 }
 
 // Builds the final three from everything gathered, honouring the split when
@@ -181,10 +219,14 @@ export default async function handler(req, res) {
     const seen = new Set(known.map((word) => word.toLowerCase()));
     const pool = [];
 
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    // Up to three attempts: filtering repeats can leave the pool short of
+    // three, and the scope split sometimes needs another round of candidates
+    // before two general and one work are available.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
       for (const word of await pickWords()) {
         const key = word.english.toLowerCase();
         if (seen.has(key)) continue;
+        if (coveredByKnown(word.english, known)) continue;
         seen.add(key);
         pool.push(word);
       }

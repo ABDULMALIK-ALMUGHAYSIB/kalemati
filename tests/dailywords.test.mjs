@@ -2,7 +2,7 @@
 // two-general/one-work split, so the server selects the split itself.
 
 import assert from "node:assert/strict";
-import { hasWantedSplit, selectWithSplit } from "../api/daily-words.js";
+import { coveredByKnown, hasWantedSplit, selectWithSplit } from "../api/daily-words.js";
 
 let pass = 0;
 const ok = (name, fn) => { fn(); pass++; console.log("  ok  " + name); };
@@ -50,6 +50,46 @@ ok("a pool that cannot make the split still returns three", () => {
 ok("a pool smaller than three is returned whole", () => {
   assert.equal(selectWithSplit([g(1), w(1)]).length, 2);
   assert.equal(selectWithSplit([]).length, 0);
+});
+
+console.log("\n-- already-known detection --");
+
+// The learner had saved "I spilled the coffee by mistake", so "by mistake" is
+// not new to him even though no saved entry matches it exactly.
+const saved = [
+  "I spilled the coffee by mistake",
+  "follow up",
+  "by",
+  "rely on",
+  "Significantly"
+];
+
+ok("an exact match is covered", () => {
+  assert.equal(coveredByKnown("follow up", saved), true);
+});
+
+ok("a phrase sitting inside a saved sentence is covered", () => {
+  assert.equal(coveredByKnown("by mistake", saved), true);
+});
+
+ok("a saved phrase inside the candidate is covered", () => {
+  assert.equal(coveredByKnown("rely on someone", saved), true);
+});
+
+ok("a saved one-word entry does not rule everything out", () => {
+  // "by" is saved on its own; it must not block every phrase containing it.
+  assert.equal(coveredByKnown("stop by the office", saved), false);
+  assert.equal(coveredByKnown("by the way", saved), false);
+});
+
+ok("case and punctuation do not matter", () => {
+  assert.equal(coveredByKnown("Follow Up!", saved), true);
+  assert.equal(coveredByKnown("significantly", saved), true);
+});
+
+ok("a genuinely new phrase is not covered", () => {
+  assert.equal(coveredByKnown("point out", saved), false);
+  assert.equal(coveredByKnown("run out of", saved), false);
 });
 
 console.log(`\n${pass} checks passed\n`);
