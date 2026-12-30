@@ -2,6 +2,8 @@ import OpenAI from "openai";
 import { guard } from "./_auth.js";
 
 const DAILY_COUNT = 3;
+const WANTED_GENERAL = 2;
+const WANTED_WORK = 1;
 const categories = ["Work", "Daily", "Email", "Interview", "Grammar", "Other"];
 
 export const responseSchema = {
@@ -54,6 +56,28 @@ For each word provide:
 
 Return JSON only.`;
 
+// The model usually honours the two-general/one-work split but not always, so
+// the result is checked rather than trusted.
+export function hasWantedSplit(words) {
+  if (words.length !== DAILY_COUNT) return false;
+  const general = words.filter((word) => word.scope === "general").length;
+  const work = words.filter((word) => word.scope === "work").length;
+  return general === WANTED_GENERAL && work === WANTED_WORK;
+}
+
+// Builds the final three from everything gathered, honouring the split when
+// the pool allows it rather than returning whichever three arrived first.
+export function selectWithSplit(pool) {
+  const general = pool.filter((word) => word.scope === "general");
+  const work = pool.filter((word) => word.scope === "work");
+
+  if (general.length >= WANTED_GENERAL && work.length >= WANTED_WORK) {
+    return [...general.slice(0, WANTED_GENERAL), ...work.slice(0, WANTED_WORK)];
+  }
+
+  return pool.slice(0, DAILY_COUNT);
+}
+
 function getOpenAIClient() {
   if (!process.env.OPENAI_API_KEY) {
     return null;
@@ -86,18 +110,19 @@ export default async function handler(req, res) {
     });
   }
 
-  try {
+  async function pickWords() {
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
-      // Higher than the single-word endpoint: the same prompt runs every day,
-      // so near-identical picks would get repetitive fast.
+      // Higher than the single-word endpoint: the same prompt runs every time
+      // a set is finished, so near-identical picks would get repetitive fast.
       temperature: 1,
       messages: [
         { role: "system", content: systemPrompt },
         {
           role: "user",
           content: known.length
-            ? `Words he already has (never pick these):\n${known.join(", ")}`
+            ? `Words he already has (never pick these):
+${known.join(", ")}`
             : "He has no saved words yet."
         }
       ],
@@ -112,11 +137,9 @@ export default async function handler(req, res) {
     });
 
     const generated = JSON.parse(completion.choices[0]?.message?.content || "{}");
-    const knownKeys = new Set(known.map((word) => word.toLowerCase()));
 
-    const words = (Array.isArray(generated.words) ? generated.words : [])
-      .filter((word) => word?.english && !knownKeys.has(word.english.trim().toLowerCase()))
-      .slice(0, DAILY_COUNT)
+    return (Array.isArray(generated.words) ? generated.words : [])
+      .filter((word) => word?.english)
       .map((word) => ({
         english: word.english.trim(),
         arabic: word.arabic.trim(),
@@ -126,6 +149,28 @@ export default async function handler(req, res) {
         category: categories.includes(word.category) ? word.category : "Other",
         scope: word.scope === "work" ? "work" : "general"
       }));
+  }
+
+  try {
+    // The exclusion list is only advisory as far as the model is concerned — it
+    // does re-suggest words that were explicitly ruled out. Filtering here is
+    // what actually guarantees no repeats, and a second attempt tops the set
+    // back up when filtering leaves it short or the scope split is wrong.
+    const seen = new Set(known.map((word) => word.toLowerCase()));
+    const pool = [];
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      for (const word of await pickWords()) {
+        const key = word.english.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        pool.push(word);
+      }
+
+      if (hasWantedSplit(selectWithSplit(pool))) break;
+    }
+
+    const words = selectWithSplit(pool);
 
     if (!words.length) {
       return res.status(502).json({ error: "Could not pick today's words. Please try again." });

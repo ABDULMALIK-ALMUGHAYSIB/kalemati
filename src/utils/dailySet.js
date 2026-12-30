@@ -1,14 +1,11 @@
-import { todayKey } from "./helpers";
-
 /**
  * Decides whether to issue a new set of daily words.
  *
  * A set waits until the user marks it done, however many days that takes, so
- * skipping a day never loses one. Finishing a set does not unlock the next
- * straight away — that arrives the following day.
+ * skipping days never loses one. Finishing a set unlocks the next straight
+ * away — there is no wait until tomorrow.
  */
-export function needsNewSet(latest, today = todayKey()) {
+export function needsNewSet(latest) {
   if (!latest) return true;
-  if (!latest.completedOn) return false;
-  return latest.completedOn < today;
+  return Boolean(latest.completedOn);
 }

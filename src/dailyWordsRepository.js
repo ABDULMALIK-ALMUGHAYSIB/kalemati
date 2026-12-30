@@ -15,20 +15,30 @@ function fromRow(row) {
 }
 
 /**
- * The newest set of words, finished or not. A set is not tied to the day it
- * was issued — it waits until the user marks it done, so skipping a few days
- * never loses a set.
+ * The newest set of words, finished or not. Ordered by creation rather than
+ * for_date because finishing a set issues the next one immediately, so several
+ * sets can share a calendar day.
  */
 export async function fetchLatestDailySet() {
   const { data, error } = await supabase
     .from(TABLE_NAME)
     .select("*")
-    .order("for_date", { ascending: false })
+    .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
 
   if (error) throw error;
   return data ? fromRow(data) : null;
+}
+
+export async function countSetsCompletedOn(day) {
+  const { count, error } = await supabase
+    .from(TABLE_NAME)
+    .select("id", { count: "exact", head: true })
+    .eq("completed_on", day);
+
+  if (error) throw error;
+  return count || 0;
 }
 
 export async function saveDailyWords({ userId, forDate = todayKey(), words }) {
@@ -38,16 +48,7 @@ export async function saveDailyWords({ userId, forDate = todayKey(), words }) {
     .select()
     .single();
 
-  // Two tabs can race to generate the same set. The unique constraint on
-  // (user_id, for_date) settles it; the loser reads what the winner wrote.
-  if (error) {
-    if (error.code === "23505") {
-      const existing = await fetchLatestDailySet();
-      if (existing) return existing;
-    }
-    throw error;
-  }
-
+  if (error) throw error;
   return fromRow(data);
 }
 

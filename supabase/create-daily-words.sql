@@ -1,8 +1,9 @@
 -- The three new words delivered each day.
 --
--- Stored per calendar day so the same three words stay put all day, reopening
--- the app costs nothing, and the history doubles as the exclusion list that
--- stops a word being suggested twice.
+-- A set stays put until the user marks it done, so reopening the app costs
+-- nothing and skipping days loses nothing. Finishing a set issues the next one
+-- immediately, so several sets can share a calendar day. The history doubles
+-- as the exclusion list that stops a word being suggested twice.
 
 create table if not exists public.daily_words (
   id uuid primary key default gen_random_uuid(),
@@ -11,12 +12,19 @@ create table if not exists public.daily_words (
   -- own midnight rather than UTC.
   for_date date not null,
   words jsonb not null,
-  created_at timestamptz not null default now(),
-  unique (user_id, for_date)
+  completed_at timestamptz,
+  completed_on date,
+  created_at timestamptz not null default now()
 );
 
 create index if not exists daily_words_user_date_idx
   on public.daily_words (user_id, for_date desc);
+
+create index if not exists daily_words_user_created_idx
+  on public.daily_words (user_id, created_at desc);
+
+create index if not exists daily_words_user_completed_idx
+  on public.daily_words (user_id, completed_on desc);
 
 alter table public.daily_words enable row level security;
 

@@ -14,6 +14,7 @@ import { callApi } from "../api";
 import { todayKey } from "../utils/helpers";
 import { needsNewSet } from "../utils/dailySet";
 import {
+  countSetsCompletedOn,
   fetchLatestDailySet,
   fetchSuggestedWords,
   markSetDone,
@@ -88,6 +89,16 @@ export function DailyPage({ accent, entries, userId, onSaveWord }) {
   const [error, setError] = useState("");
   const [savingKey, setSavingKey] = useState(null);
   const [finishing, setFinishing] = useState(false);
+  const [doneToday, setDoneToday] = useState(0);
+
+  // Picks three words the user has not met, saves them, and shows them.
+  async function generateSet() {
+    const suggested = await fetchSuggestedWords().catch(() => []);
+    const known = [...new Set([...entries.map((entry) => entry.english), ...suggested])];
+
+    const data = await callApi("/api/daily-words", { known });
+    return saveDailyWords({ userId, forDate: todayKey(), words: data.words });
+  }
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -99,7 +110,12 @@ export function DailyPage({ accent, entries, userId, onSaveWord }) {
       setError("");
 
       try {
-        const latest = await fetchLatestDailySet();
+        const [latest, completedToday] = await Promise.all([
+          fetchLatestDailySet(),
+          countSetsCompletedOn(todayKey()).catch(() => 0)
+        ]);
+
+        if (!cancelled) setDoneToday(completedToday);
 
         if (!needsNewSet(latest)) {
           if (!cancelled) setSet(latest);
@@ -107,13 +123,7 @@ export function DailyPage({ accent, entries, userId, onSaveWord }) {
         }
 
         if (!cancelled) setGenerating(true);
-
-        const suggested = await fetchSuggestedWords().catch(() => []);
-        const known = [...new Set([...entries.map((entry) => entry.english), ...suggested])];
-
-        const data = await callApi("/api/daily-words", { known });
-        const stored = await saveDailyWords({ userId, forDate: todayKey(), words: data.words });
-
+        const stored = await generateSet();
         if (!cancelled) setSet(stored);
       } catch (err) {
         if (!cancelled) setError(err.message || "Could not load today's words.");
@@ -162,15 +172,45 @@ export function DailyPage({ accent, entries, userId, onSaveWord }) {
     }
   }
 
+  async function handleNextSet() {
+    setFinishing(true);
+    setError("");
+
+    try {
+      setSet(await generateSet());
+    } catch (err) {
+      setError(err.message || "Could not load the next words.");
+      try {
+        const latest = await fetchLatestDailySet();
+        if (latest) setSet(latest);
+      } catch {
+        // Keep the current view; the error note explains what happened.
+      }
+    } finally {
+      setFinishing(false);
+    }
+  }
+
+  // Finishing a set hands over the next three straight away rather than
+  // making the user wait for tomorrow.
   async function handleDone() {
     setFinishing(true);
     setError("");
 
     try {
-      const updated = await markSetDone(set.id);
-      setSet(updated);
+      await markSetDone(set.id);
+      setDoneToday((count) => count + 1);
+      setSet(await generateSet());
     } catch (err) {
-      setError(err.message || "Could not mark these as done.");
+      setError(err.message || "Could not load the next words.");
+      // The set may already be marked done, so re-read the server's state
+      // instead of leaving a finished set on screen as if it were pending.
+      try {
+        const latest = await fetchLatestDailySet();
+        if (latest) setSet(latest);
+      } catch {
+        // Keep the current view; the error note explains what happened.
+      }
     } finally {
       setFinishing(false);
     }
@@ -178,6 +218,10 @@ export function DailyPage({ accent, entries, userId, onSaveWord }) {
 
   if (loading) {
     return <LoadingState text={generating ? "Picking your words..." : "Loading your words..."} />;
+  }
+
+  if (finishing) {
+    return <LoadingState text="Picking three more..." />;
   }
 
   if (error && !set) {
@@ -198,7 +242,7 @@ export function DailyPage({ accent, entries, userId, onSaveWord }) {
       <article className={`daily-panel${isDone ? " done" : ""}`}>
         <header className="daily-panel-head">
           <Sunrise size={18} />
-          <h2>{isDone ? "Done for today" : "Your words"}</h2>
+          <h2>{isDone ? "Finished" : "Your words"}</h2>
           <small>
             {savedCount ? `${savedCount} of ${set.words.length} saved` : `${set.words.length} new`}
           </small>
@@ -221,22 +265,25 @@ export function DailyPage({ accent, entries, userId, onSaveWord }) {
       </article>
 
       {isDone ? (
-        <p className="inline-note story-read-note">
-          <Check size={16} />
-          Finished. Three new words arrive tomorrow.
-        </p>
+        // Only reachable when the follow-up generation failed, which would
+        // otherwise leave a finished set on screen with no way forward.
+        <button className="primary-button" type="button" onClick={handleNextSet}>
+          <Sunrise size={18} />
+          Get three more
+        </button>
       ) : (
-        <button className="primary-button" type="button" disabled={finishing} onClick={handleDone}>
-          {finishing ? <LoaderCircle className="spin" size={18} /> : <Check size={18} />}
-          {finishing ? "Saving..." : "I've learned these"}
+        <button className="primary-button" type="button" onClick={handleDone}>
+          <Check size={18} />
+          I've learned these
         </button>
       )}
 
-      {!isDone ? (
-        <p className="inline-note">
-          These stay here until you finish them — nothing is lost if you skip a day.
-        </p>
-      ) : null}
+      <p className="inline-note">
+        {doneToday ? `${doneToday} set${doneToday === 1 ? "" : "s"} finished today. ` : ""}
+        {isDone
+          ? "Tap above for three more."
+          : "These stay here until you finish them — nothing is lost if you skip a day."}
+      </p>
     </section>
   );
 }
