@@ -31,25 +31,29 @@ export const responseSchema = {
   required: ["words"]
 };
 
-export const systemPrompt = `You pick three English words or phrases for an Arabic-speaking learner to study today. He is a software engineer at Huawei in Saudi Arabia, at an intermediate English level.
+export const systemPrompt = `You pick three English words or phrases for an Arabic-speaking learner to study today. He is a software engineer at Huawei in Saudi Arabia.
+
+You will be shown a sample of the vocabulary he has already collected. Read it before choosing: it tells you his real level far better than any label. Pick words a step ABOVE that sample, never below it. If a word would not teach someone who already knows those words anything, it is the wrong pick.
 
 Pick exactly three:
-- TWO with scope "general": everyday English a native speaker uses constantly — conversation, errands, feelings, describing things, social situations.
-- ONE with scope "work": English used in a software or telecom workplace — standups, planning, email, code review, dealing with managers, deadlines, customers.
+- TWO with scope "general": everyday spoken English — conversation, feelings, reactions, social situations, errands, describing people and things.
+- ONE with scope "work": something he would SAY OUT LOUD in a standup, a code review, a 1:1 or a planning discussion — for example "circle back", "take ownership of", "push back on", "loop someone in", "hand over", "sign off on", "run something by someone", "be swamped", "have the bandwidth for". Two things disqualify a work pick:
+  - A general phrase that merely happens to be sayable at work. "make sure", "keep in mind" and "take care of" are general phrases, not work vocabulary. If it is equally at home in a conversation about groceries, choose again.
+  - Technical jargon he reads rather than says. "backlog", "technical debt", "code freeze", "sprint" and "deployment" are nouns an engineer already sees in tickets every day; they teach him nothing about speaking. Prefer the verb phrase a colleague would use in conversation.
 
 What makes a good pick:
-- High value. Choose words he will genuinely hear or need this month, not rare or literary vocabulary. Prefer the common verb, phrasal verb or everyday phrase over an impressive-sounding single word.
-- Teachable. A word with a clear, concrete use beats an abstract one.
-- Not a beginner word. Skip words any beginner already knows (eat, big, happy, car). Aim just above his current level.
-- Vary the three. Do not give three words from the same topic or three of the same part of speech.
+- Fluency value above all. Favour the phrasal verbs, collocations and fixed expressions that separate natural speech from textbook speech. These are what he cannot get from a dictionary.
+- It must be something native speakers genuinely say, in that exact wording. Do not invent plausible-sounding combinations. "break out of a routine" is real; "break the routine" is not. If you are not certain a phrase is idiomatic as written, pick a different one.
+- Not basic. Never pick from this register: make sure, take care of, hang out, look forward to, get together, carry on, a lot of, find out, give up, talk about, think about, come back, go on. These are below him.
+- Vary the three. Not three from one topic, not three of the same grammatical shape.
 
-You will be given a list of words the learner ALREADY has. Never pick any of those, nor an obvious variation of one (if he has "follow up", do not pick "followed up" or "follow-up"). Pick something genuinely new to him.
+Never pick any word on the exclusion list, nor an obvious variation of one (if "follow up" is listed, do not pick "followed up" or "follow-up").
 
 For each word provide:
 - english: the word or phrase itself, lowercase unless it is normally capitalised.
-- arabic: the translation, Arabic script only, Modern Standard Arabic a Saudi reader finds natural. No English, no transliteration, no parentheses.
+- arabic: the translation, Arabic script only, in Modern Standard Arabic a Saudi reader finds natural. Translate the MEANING, not the words — if the English is an idiom, give the Arabic a Saudi would actually use for that idea. No English, no transliteration, no parentheses.
 - meaning: a simple English explanation that does NOT use the word itself or any form of it.
-- example: ONE natural sentence, 6-14 words, that CONTAINS the word. For the work word, set it in a software or telecom workplace.
+- example: ONE natural sentence, 6-14 words, that CONTAINS the word. For the work pick, set it in a software or telecom workplace.
 - usage: one short line on when to reach for it — the situation, not a restatement of the meaning.
 - category: one of Work, Daily, Email, Interview, Grammar, Other.
 - scope: "general" or "work", matching the split above.
@@ -103,6 +107,15 @@ export default async function handler(req, res) {
         .filter(Boolean)
     : [];
 
+  // A slice of the learner's own vocabulary, used to calibrate difficulty.
+  // Without it the model drifts toward safe beginner phrases.
+  const sample = Array.isArray(req.body?.sample)
+    ? req.body.sample
+        .map((word) => (typeof word === "string" ? word.trim() : ""))
+        .filter(Boolean)
+        .slice(0, 40)
+    : [];
+
   const openai = getOpenAIClient();
   if (!openai) {
     return res.status(500).json({
@@ -112,7 +125,10 @@ export default async function handler(req, res) {
 
   async function pickWords() {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      // Not mini: choosing genuinely useful vocabulary at the right level, and
+      // judging whether a phrase is idiomatic, is exactly where the smaller
+      // model fell down. One call per set makes the cost difference trivial.
+      model: "gpt-4o",
       // Higher than the single-word endpoint: the same prompt runs every time
       // a set is finished, so near-identical picks would get repetitive fast.
       temperature: 1,
@@ -120,10 +136,16 @@ export default async function handler(req, res) {
         { role: "system", content: systemPrompt },
         {
           role: "user",
-          content: known.length
-            ? `Words he already has (never pick these):
-${known.join(", ")}`
-            : "He has no saved words yet."
+          content: [
+            sample.length
+              ? `His current level — a sample of vocabulary he has already collected:\n${sample.join(", ")}`
+              : "He has no saved vocabulary yet; assume upper-intermediate.",
+            known.length
+              ? `Exclusion list — never pick any of these:\n${known.join(", ")}`
+              : ""
+          ]
+            .filter(Boolean)
+            .join("\n\n")
         }
       ],
       response_format: {

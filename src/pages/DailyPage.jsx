@@ -11,7 +11,7 @@ import {
 import { SpeakerButton } from "../components/SpeakerButton";
 import { LoadingState } from "../components/LoadingState";
 import { callApi } from "../api";
-import { todayKey } from "../utils/helpers";
+import { shuffle, todayKey } from "../utils/helpers";
 import { needsNewSet } from "../utils/dailySet";
 import {
   countSetsCompletedOn,
@@ -94,9 +94,14 @@ export function DailyPage({ accent, entries, userId, onSaveWord }) {
   // Picks three words the user has not met, saves them, and shows them.
   async function generateSet() {
     const suggested = await fetchSuggestedWords().catch(() => []);
-    const known = [...new Set([...entries.map((entry) => entry.english), ...suggested])];
+    const saved = entries.map((entry) => entry.english);
+    const known = [...new Set([...saved, ...suggested])];
 
-    const data = await callApi("/api/daily-words", { known });
+    // A sample of the user's own vocabulary, so the model aims just above the
+    // level he is actually at instead of defaulting to beginner phrases.
+    const sample = shuffle(saved).slice(0, 40);
+
+    const data = await callApi("/api/daily-words", { known, sample });
     return saveDailyWords({ userId, forDate: todayKey(), words: data.words });
   }
 
